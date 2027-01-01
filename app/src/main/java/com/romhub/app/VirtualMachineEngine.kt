@@ -43,7 +43,7 @@ class UnavailableVirtualMachineEngine : VirtualMachineEngine {
     override fun start(image: VmImage): Result<Unit> =
         Result.failure(UnsupportedOperationException(
             "No hay un motor de virtualización compatible integrado. " +
-            "El archivo undefined no se ha ejecutado."
+            "El archivo ${image.displayName} no se ha ejecutado."
         ))
 
     override fun stop(): Result<Unit> = Result.success(Unit)
