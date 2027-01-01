@@ -6,4 +6,5 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "ROM-HUB"
-include(":app")
+include(":app", ":qubevm")
+project(":qubevm").projectDir = file("vendor/QubeVM/qubevm")
