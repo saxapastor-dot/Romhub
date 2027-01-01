@@ -52,6 +52,7 @@ private fun RomHubApp() {
     var tab by remember { mutableStateOf("Sistemas") }
     var selectedImage by remember { mutableStateOf<VmImage?>(null) }
     val vmEngine = remember { UnavailableVirtualMachineEngine() }
+    val hostCapabilities = remember { VirtualizationCapabilities.inspect(context) }
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
@@ -131,8 +132,14 @@ private fun RomHubApp() {
                                     Spacer(Modifier.width(8.dp))
                                     Text("Motor de virtualización", fontWeight = FontWeight.Bold)
                                 }
-                                Text("Aún no integrado", color = Color(0xFFFFC66D), fontWeight = FontWeight.Bold)
-                                Text("Esta versión incorpora la estructura de la máquina virtual, pero todavía no puede arrancar Android invitado. No simula un arranque ni modifica tu Android.", color = Color(0xFFB3C0D0), fontSize = 13.sp)
+                                Text("Motor QEMU: pendiente de integración", color = Color(0xFFFFC66D), fontWeight = FontWeight.Bold)
+                                Text("Diagnóstico de este móvil", fontWeight = FontWeight.SemiBold)
+                                Text("Arquitectura: ${hostCapabilities.abi} · 64 bits: ${if (hostCapabilities.is64Bit) "Sí" else "No"}", color = Color(0xFFB3C0D0), fontSize = 12.sp)
+                                Text("Aceleración: ${hostCapabilities.acceleration}", color = neon, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text(hostCapabilities.explanation, color = Color(0xFFB3C0D0), fontSize = 12.sp)
+                                Text("RAM disponible ahora: ${hostCapabilities.availableMemoryMb} MB", color = Color(0xFFB3C0D0), fontSize = 12.sp)
+                                Text("Shizuku: no es necesario para QEMU en modo TCG y no puede crear /dev/kvm si el kernel no lo ofrece.", color = Color(0xFF9EACC0), fontSize = 12.sp)
+                                Text("La app todavía no arranca Android invitado. No simula un arranque ni modifica tu Android.", color = Color(0xFFB3C0D0), fontSize = 13.sp)
                                 Divider(color = Color(0xFF263448))
                                 Text("Imagen seleccionada", fontWeight = FontWeight.SemiBold)
                                 Text(selectedImage?.displayName ?: "Ninguna imagen importada", color = Color(0xFF9EACC0), fontSize = 13.sp)
