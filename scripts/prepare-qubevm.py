@@ -28,6 +28,8 @@ if start >= 0:
                 break
     if end is None: raise SystemExit("Could not remove APK-only output block.")
     text = text[:start] + text[end:]
+text = text.replace("compileSdk = 37", "compileSdk = 36")
+text = text.replace("targetSdk = 37", "targetSdk = 35")
 build_file.write_text(text)
 
 manifest_path = qube / "src/main/AndroidManifest.xml"
