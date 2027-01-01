@@ -3,6 +3,7 @@ package com.romhub.app
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import com.max2idea.android.qube.main.QubeActivity
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -50,16 +51,7 @@ class MainActivity : ComponentActivity() {
 private fun RomHubApp() {
     val context = LocalContext.current
     var tab by remember { mutableStateOf("Sistemas") }
-    var selectedImage by remember { mutableStateOf<VmImage?>(null) }
-    val vmEngine = remember { UnavailableVirtualMachineEngine() }
     val hostCapabilities = remember { VirtualizationCapabilities.inspect(context) }
-    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-            selectedImage = VmImage(uri.lastPathSegment?.substringAfterLast('/') ?: "Imagen del sistema", uri.toString(), "Imagen/archivo")
-            tab = "Máquina"
-        }
-    }
     val picked = remember { mutableStateListOf<Pair<String, Uri>>() }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -132,28 +124,21 @@ private fun RomHubApp() {
                                     Spacer(Modifier.width(8.dp))
                                     Text("Motor de virtualización", fontWeight = FontWeight.Bold)
                                 }
-                                Text("Motor QEMU: pendiente de integración", color = Color(0xFFFFC66D), fontWeight = FontWeight.Bold)
+                                Text("Motor QEMU 11.2.0 · QubeVM 7.1.9 integrado", color = neon, fontWeight = FontWeight.Bold)
                                 Text("Diagnóstico de este móvil", fontWeight = FontWeight.SemiBold)
                                 Text("Arquitectura: ${hostCapabilities.abi} · 64 bits: ${if (hostCapabilities.is64Bit) "Sí" else "No"}", color = Color(0xFFB3C0D0), fontSize = 12.sp)
                                 Text("Aceleración: ${hostCapabilities.acceleration}", color = neon, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 Text(hostCapabilities.explanation, color = Color(0xFFB3C0D0), fontSize = 12.sp)
                                 Text("RAM disponible ahora: ${hostCapabilities.availableMemoryMb} MB", color = Color(0xFFB3C0D0), fontSize = 12.sp)
                                 Text("Shizuku: no es necesario para QEMU en modo TCG y no puede crear /dev/kvm si el kernel no lo ofrece.", color = Color(0xFF9EACC0), fontSize = 12.sp)
-                                Text("La app todavía no arranca Android invitado. No simula un arranque ni modifica tu Android.", color = Color(0xFFB3C0D0), fontSize = 13.sp)
+                                Text("QEMU ya está incluido en este APK. Desde el entorno integrado puedes crear una máquina, elegir arquitectura, asignar memoria y cargar BIOS, kernel, ISO o discos virtuales.", color = Color(0xFFB3C0D0), fontSize = 13.sp)
                                 Divider(color = Color(0xFF263448))
-                                Text("Imagen seleccionada", fontWeight = FontWeight.SemiBold)
-                                Text(selectedImage?.displayName ?: "Ninguna imagen importada", color = Color(0xFF9EACC0), fontSize = 13.sp)
-                                OutlinedButton(onClick = { imagePicker.launch(arrayOf("application/octet-stream", "application/x-iso9660-image", "application/x-qemu-disk", "*/*")) }) {
-                                    Icon(Icons.Default.Add, null)
-                                    Spacer(Modifier.width(8.dp))
-                                    Text("Importar imagen")
-                                }
-                                Button(onClick = { selectedImage?.let { vmEngine.start(it) } }, enabled = selectedImage != null && vmEngine.isAvailable, modifier = Modifier.fillMaxWidth()) {
+                                Button(onClick = { context.startActivity(Intent(context, QubeActivity::class.java)) }, modifier = Modifier.fillMaxWidth()) {
                                     Icon(Icons.Default.PowerSettingsNew, null)
                                     Spacer(Modifier.width(8.dp))
-                                    Text("ARRANCAR SISTEMA")
+                                    Text("ABRIR MOTOR QEMU INTEGRADO")
                                 }
-                                Text("El arranque estará disponible cuando se integre un motor ARM64 compatible con Android invitado.", color = Color(0xFF8192A8), fontSize = 11.sp)
+                                Text("La máquina virtual se ejecuta en el proceso aislado de QubeVM, dentro de ROM-HUB. No instala ni modifica el Android real del teléfono.", color = Color(0xFF8192A8), fontSize = 11.sp)
                             }
                         }
                     }
