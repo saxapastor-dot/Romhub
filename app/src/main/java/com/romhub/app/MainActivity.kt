@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -48,7 +49,16 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun RomHubApp() {
     val context = LocalContext.current
-    var tab by remember { mutableStateOf("Catálogo") }
+    var tab by remember { mutableStateOf("Sistemas") }
+    var selectedImage by remember { mutableStateOf<VmImage?>(null) }
+    val vmEngine = remember { UnavailableVirtualMachineEngine() }
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            selectedImage = VmImage(uri.lastPathSegment?.substringAfterLast('/') ?: "Imagen del sistema", uri.toString(), "Imagen/archivo")
+            tab = "Máquina"
+        }
+    }
     val picked = remember { mutableStateListOf<Pair<String, Uri>>() }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -68,9 +78,9 @@ private fun RomHubApp() {
     )) {
         Scaffold(containerColor = bg, bottomBar = {
             NavigationBar(containerColor = panel) {
-                listOf("Catálogo", "Mis ZIP", "Info").forEach { item ->
+                listOf("Sistemas", "Máquina", "Mis ZIP", "Info").forEach { item ->
                     NavigationBarItem(selected = tab == item, onClick = { tab = item },
-                        icon = { Icon(if (item == "Mis ZIP") Icons.Default.Download else if (item == "Info") Icons.Default.Security else Icons.Default.Memory, null) },
+                        icon = { Icon(if (item == "Mis ZIP") Icons.Default.Download else if (item == "Info") Icons.Default.Security else if (item == "Máquina") Icons.Default.PowerSettingsNew else Icons.Default.Memory, null) },
                         label = { Text(item) })
                 }
             }
@@ -81,9 +91,10 @@ private fun RomHubApp() {
                 Text("ANDROID SYSTEM EXPLORER  •  v1.0", color = Color(0xFF8A9BB2), fontSize = 11.sp)
                 Spacer(Modifier.height(18.dp))
                 when (tab) {
-                    "Catálogo" -> {
+                    "Sistemas" -> {
                         Text("Explora sistemas", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                        Text("Abre siempre la web oficial para consultar las descargas compatibles.", color = Color(0xFF9EACC0), fontSize = 13.sp)
+                        Text("Los ZIP de instalación de ROM no son discos virtuales arrancables.", color = Color(0xFF9EACC0), fontSize = 13.sp)
+                        Text("Las descargas directas se habilitarán cuando haya imágenes virtuales compatibles y verificables.", color = Color(0xFF9EACC0), fontSize = 13.sp)
                         Spacer(Modifier.height(12.dp))
                         LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             items(roms) { rom ->
@@ -103,10 +114,41 @@ private fun RomHubApp() {
                                         }) {
                                             Icon(Icons.Default.Download, null, modifier = Modifier.size(16.dp))
                                             Spacer(Modifier.width(7.dp))
-                                            Text("Web oficial")
+                                            Text("Información del proyecto")
                                         }
                                     }
                                 }
+                            }
+                        }
+                    }
+                    "Máquina" -> {
+                        Text("MÁQUINA VIRTUAL", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = neon)
+                        Spacer(Modifier.height(8.dp))
+                        Text("Prepara una imagen de sistema para ejecutarla dentro de ROM-HUB.", color = Color(0xFFB3C0D0), fontSize = 13.sp)
+                        Spacer(Modifier.height(16.dp))
+                        Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(18.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.Memory, null, tint = neon)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("Motor de virtualización", fontWeight = FontWeight.Bold)
+                                }
+                                Text("Aún no integrado", color = Color(0xFFFFC66D), fontWeight = FontWeight.Bold)
+                                Text("Esta versión incorpora la estructura de la máquina virtual, pero todavía no puede arrancar Android invitado. No simula un arranque ni modifica tu Android.", color = Color(0xFFB3C0D0), fontSize = 13.sp)
+                                Divider(color = Color(0xFF263448))
+                                Text("Imagen seleccionada", fontWeight = FontWeight.SemiBold)
+                                Text(selectedImage?.displayName ?: "Ninguna imagen importada", color = Color(0xFF9EACC0), fontSize = 13.sp)
+                                OutlinedButton(onClick = { imagePicker.launch(arrayOf("application/octet-stream", "application/x-iso9660-image", "application/x-qemu-disk", "*/*")) }) {
+                                    Icon(Icons.Default.Add, null)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("Importar imagen")
+                                }
+                                Button(onClick = { selectedImage?.let { vmEngine.start(it) } }, enabled = selectedImage != null && vmEngine.isAvailable, modifier = Modifier.fillMaxWidth()) {
+                                    Icon(Icons.Default.PowerSettingsNew, null)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("ARRANCAR SISTEMA")
+                                }
+                                Text("El arranque estará disponible cuando se integre un motor ARM64 compatible con Android invitado.", color = Color(0xFF8192A8), fontSize = 11.sp)
                             }
                         }
                     }
