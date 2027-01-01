@@ -1,4 +1,4 @@
-name: Build ROM-HUB APK
+name: Build ROM-HUB with QEMU
 on:
   push:
     branches: [ main ]
@@ -9,20 +9,41 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout ROM-HUB
         uses: actions/checkout@v4
+      - name: Checkout pinned QubeVM source
+        uses: actions/checkout@v4
+        with:
+          repository: rhn-1k/QubeVM
+          ref: 7.1.9
+          path: vendor/QubeVM
+      - name: Download official QubeVM ARM64 native runtime
+        run: |
+          curl --fail --location --retry 3 https://github.com/rhn-1k/QubeVM/releases/download/7.1.9/qube-q11.2.0-android-arm64-v8a-release.apk --output /tmp/qubevm-arm64.apk
+          ls -lh /tmp/qubevm-arm64.apk
+      - name: Prepare QubeVM library and native runtime
+        run: python3 scripts/prepare-qubevm.py
       - name: Set up JDK
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android 37 SDK and NDK
+        run: sdkmanager "platforms;android-37" "build-tools;37.0.0" "ndk;30.0.16248370"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-      - name: Build debug APK
-        run: gradle assembleDebug
+      - name: Build ROM-HUB debug APK with embedded QEMU
+        run: gradle assembleDebug --no-daemon --stacktrace
+      - name: Verify packaged QEMU runtime
+        run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          unzip -l "$APK" | grep -E 'lib/arm64-v8a/lib(qemu-system-x86_64|qube)\.so'
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: ROM-HUB-debug-apk
+          name: ROM-HUB-QEMU-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
