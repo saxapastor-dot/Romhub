@@ -5,7 +5,7 @@ plugins {
 }
 android {
     namespace = "com.romhub.app"
-    compileSdk = 37
+    compileSdk = 36
     defaultConfig {
         applicationId = "com.romhub.app"
         minSdk = 30
