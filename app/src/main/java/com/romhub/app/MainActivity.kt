@@ -109,12 +109,10 @@ private fun RomHubApp() {
                                         Spacer(Modifier.height(7.dp))
                                         Text(rom.description, color = Color(0xFFB3C0D0), fontSize = 13.sp)
                                         Spacer(Modifier.height(12.dp))
-                                        Button(onClick = {
-                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(rom.url)))
-                                        }) {
+                                        Button(onClick = {}, enabled = false) {
                                             Icon(Icons.Default.Download, null, modifier = Modifier.size(16.dp))
                                             Spacer(Modifier.width(7.dp))
-                                            Text("Información del proyecto")
+                                            Text("Descarga integrada próximamente")
                                         }
                                     }
                                 }
